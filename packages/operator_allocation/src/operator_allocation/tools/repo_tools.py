@@ -12,8 +12,10 @@ The module-level ``_repo_base_dir`` is set at startup via ``set_repo_base_dir``;
 ``_resolve_repo_path`` and ``_resolve_file_path`` then expand names to absolute
 paths internally, keeping them out of the LLM conversation.
 
-process_server continues to pass absolute ``repo_path`` via bridge
-``extra_context`` injection — both absolute paths and repo names are accepted.
+process_server sets ``_repo_base_dir`` to its ``--repo_path`` at startup so
+that ``read_file`` can resolve the relative paths returned by
+``search_file_content``.  ``search_file_content`` also receives the absolute
+``repo_path`` via bridge ``extra_context`` injection.
 """
 
 from __future__ import annotations

@@ -56,11 +56,19 @@ async def main() -> None:
     args = parse_args()
     profile = PROFILES[args.profile]
 
-    # Initialize repo base dir for path-isolated tool calls (identify_server).
+    # Initialize repo base dir for path-isolated tool calls.
+    # identify_server: --repo-base-dir contains multiple repos (e.g. /data/repos/).
+    # process_server: --repo_path is a single repo (e.g. /data/repos/sglang);
+    #   set it as _repo_base_dir so read_file can resolve relative paths returned
+    #   by search_file_content (e.g. "python/sglang/.../topk.py").
     if args.repo_base_dir:
         from operator_allocation.tools.repo_tools import set_repo_base_dir
         set_repo_base_dir(args.repo_base_dir)
         logger.info("Repo base dir set to: %s", args.repo_base_dir)
+    elif args.repo_path:
+        from operator_allocation.tools.repo_tools import set_repo_base_dir
+        set_repo_base_dir(args.repo_path)
+        logger.info("Repo base dir set to repo_path: %s", args.repo_path)
 
     # Initialize in-memory operator state if provided.
     if args.operators_json:

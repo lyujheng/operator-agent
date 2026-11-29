@@ -1151,16 +1151,30 @@ class AgentOrchestrator:
     # ── Phase 2: Task Dispatch ───────────────────────────────────
 
     async def _dispatch_operators(self) -> list[dict[str, Any]]:
-        """Dispatch operators to per-repo sub-agents for linking."""
+        """Dispatch operators to per-repo sub-agents for linking.
 
-        # Group by operator_lib (skip unrecognized and skip_dev=True).
+        Only operators with ``link_status`` of ``None`` or empty string are
+        dispatched.  Already-linked operators are preserved so that a
+        PlanSolve-level retry does not overwrite previous successful results.
+        """
+
+        # Group by operator_lib (skip unrecognized, skip_dev, and already-linked).
         groups: dict[str, list[dict[str, Any]]] = {}
+        already_linked = 0
         for op in self._operators:
             lib = op.get("operator_lib", "unrecognized")
             if lib in self.settings.repo_libs and not op.get("skip_dev"):
-                groups.setdefault(lib, []).append(op)
+                link = op.get("link_status")
+                if link is None or link == "":
+                    groups.setdefault(lib, []).append(op)
+                else:
+                    already_linked += 1
 
-        logger.info("Dispatch groups: %s", {k: len(v) for k, v in groups.items()})
+        logger.info(
+            "Dispatch groups: %s (skipped %d already-linked)",
+            {k: len(v) for k, v in groups.items()},
+            already_linked,
+        )
 
         # Process each group with a dedicated MCP subprocess + ReAct agent.
         llm_client = LLMClient(
